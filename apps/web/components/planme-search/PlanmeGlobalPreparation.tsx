@@ -25,16 +25,15 @@ const PREPARATION_CARDS = [
 
 type PlanmeGlobalPreparationProps = {
   origin: string;
-  internationalSide: "origin" | "destination";
   destination: string;
   countryName: string;
   attributions?: PlanmePlaceAttribution[];
   onSearchAgain: () => void;
 };
 
-export function PlanmeGlobalPreparation({ origin, internationalSide, destination, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
+export function PlanmeGlobalPreparation({ origin, destination, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
   const { t, locale } = useLocale();
-  const tourHref = tiqetsSearchLink(internationalSide === "origin" ? origin : destination, locale);
+  const tourHref = tiqetsSearchLink(destination, locale);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {

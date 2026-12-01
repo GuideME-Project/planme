@@ -19,7 +19,9 @@ export function tiqetsSearchLink(query: string, locale: Locale) {
   const link = new URL("https://tp.media/r?campaign_id=89&marker=766533&p=2074&trs=576970");
   // Tiqets 영어 검색은 한글 도시 이름(Google Places 한국어 이름)을 찾지 못해 한글이면 한국어 사이트로 엽니다.
   const site = /[가-힣]/.test(query) ? "ko" : locale;
-  link.searchParams.set("u", `https://www.tiqets.com/${site}/search?${new URLSearchParams({ q: query.trim() })}`);
+  // Places 이름의 긴 행정구역 접미사(서울특별시 등)는 Tiqets 검색이 0건이라 뗍니다. 시·도는 올랜도·아시시처럼 지명 일부일 수 있어 둡니다.
+  const q = query.trim().replace(/^(.+?)(특별자치시|특별자치도|특별시|광역시)$/, "$1");
+  link.searchParams.set("u", `https://www.tiqets.com/${site}/search?${new URLSearchParams({ q })}`);
   return link.toString();
 }
 
