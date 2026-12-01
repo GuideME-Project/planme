@@ -9,7 +9,7 @@ import ConfirmationNumberRoundedIcon from "@mui/icons-material/ConfirmationNumbe
 import SimCardRoundedIcon from "@mui/icons-material/SimCardRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import { visuallyHidden } from "@mui/utils";
-import { partnerLinks, tiqetsSearchLink, yesimCountryLink } from "@/components/home/home-content";
+import { aviasalesRouteLink, partnerLinks, tiqetsSearchLink, yesimCountryLink } from "@/components/home/home-content";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { useEffect, useRef } from "react";
@@ -29,13 +29,15 @@ type PlanmeGlobalPreparationProps = {
   countryName: string;
   countryCode: string;
   internationalSide: "origin" | "destination";
+  originCityCode?: string | null;
   attributions?: PlanmePlaceAttribution[];
   onSearchAgain: () => void;
 };
 
-export function PlanmeGlobalPreparation({ origin, destination, countryCode, internationalSide, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
+export function PlanmeGlobalPreparation({ origin, destination, countryCode, internationalSide, originCityCode, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
   const { t, locale } = useLocale();
   const destinationHrefs: Record<string, string> = {
+    [partnerLinks.flight]: aviasalesRouteLink({ originCityCode, countryCode, internationalSide }),
     [partnerLinks.tour]: tiqetsSearchLink(destination, locale),
     [partnerLinks.esim]: yesimCountryLink({ countryCode, internationalSide }, locale),
   };

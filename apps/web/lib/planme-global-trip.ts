@@ -1,3 +1,4 @@
+import { lookupAviasalesCityCode } from "./aviasales-city-code";
 import { resolvePlanmeDestinationCountry } from "./planme-destination-country";
 import type { resolveSelectedPlanmePlace, PlanmePlaceAttribution } from "./planme-places";
 
@@ -8,6 +9,8 @@ export type PlanmeGlobalTripPreparation = {
   countryName: string;
   countryCode: string;
   internationalSide: "origin" | "destination";
+  /** 항공 링크 출발 도시(Aviasales 도시 IATA). 조회 실패면 null이고 지금 링크를 씁니다. */
+  originCityCode: string | null;
   attributions?: PlanmePlaceAttribution[];
 };
 
@@ -28,12 +31,16 @@ export async function resolvePlanmeGlobalTrip(input: {
   const country = internationalSide === "destination" ? destinationCountry : originCountry;
   if (country.status !== "international") return null;
   const attributions = [input.selectedOrigin, input.selectedDestination].flatMap((place) => place?.attributions ?? []);
+  const origin = input.selectedOrigin?.name ?? input.origin;
+  const originCountryCode = originCountry.status === "international" ? originCountry.countryCode
+    : originCountry.status === "domestic" ? "KR" : null;
   return {
-    origin: input.selectedOrigin?.name ?? input.origin,
+    origin,
     destination: input.selectedDestination?.name ?? input.destination,
     countryName: country.countryName,
     countryCode: country.countryCode,
     internationalSide,
+    originCityCode: await lookupAviasalesCityCode(origin, originCountryCode),
     ...(attributions.length ? { attributions } : {}),
   };
 }
