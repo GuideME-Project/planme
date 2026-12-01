@@ -20,6 +20,17 @@ assert.equal(translate("en", "2일차"), "Day 2");
 assert.equal(translate("en", "서울역 출발"), "Depart from 서울역");
 assert.equal(translate("en", "경복궁"), "경복궁");
 assert.equal(translateError("en", "새로운 제공자 오류"), "We couldn't complete this request. Please try again.");
+// orchestrator.ts safeFailureMessage 문구는 영어 화면에서 실패 이유를 그대로 보여 줍니다.
+for (const message of [
+  "출발지를 확인할 수 없습니다.",
+  "목적지를 확인할 수 없습니다.",
+  "일정을 만들 수 있는 장소를 충분히 확인하지 못했습니다.",
+  "제한 시간 안에 안전한 일정을 완성하지 못했습니다.",
+  "안전한 여행 일정을 완성하지 못했습니다.",
+]) {
+  assert.equal(translateError("en", message), (en as Record<string, string>)[message]);
+  assert.doesNotMatch(translateError("en", message), /[가-힣]/);
+}
 
 const redirectCases = [
   // Choices saved under the old cookie name no longer apply.

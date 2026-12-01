@@ -1,4 +1,5 @@
 import { homeMediaUrl } from "./home-media";
+import type { Locale } from "@/lib/i18n/routing";
 // Affiliate links retained from the existing PlanME home.
 // WinkME and GiftME URLs match GuideME-App origin/main 9fa8ed0.
 export const partnerLinks = {
@@ -12,6 +13,15 @@ export const partnerLinks = {
   gift: "https://www.giftme.kr/",
   regionalNews: "https://guideme.co.kr/html_file.php?file=normal_area.html&file2=default_area.html&now_category=%EC%A7%80%EC%97%AD%EB%89%B4%EC%8A%A4",
 } as const;
+
+// Travelpayouts 대시보드 full link(Planme 프로젝트, partnerLinks.tour와 같은 링크)에서 u만 목적지 검색으로 바꿉니다.
+export function tiqetsSearchLink(query: string, locale: Locale) {
+  const link = new URL("https://tp.media/r?campaign_id=89&marker=766533&p=2074&trs=576970");
+  // Tiqets 영어 검색은 한글 도시 이름(Google Places 한국어 이름)을 찾지 못해 한글이면 한국어 사이트로 엽니다.
+  const site = /[가-힣]/.test(query) ? "ko" : locale;
+  link.searchParams.set("u", `https://www.tiqets.com/${site}/search?${new URLSearchParams({ q: query.trim() })}`);
+  return link.toString();
+}
 
 // Official store listings verified on 2026-09-09.
 export const appLinks = {

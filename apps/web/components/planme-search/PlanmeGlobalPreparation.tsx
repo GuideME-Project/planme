@@ -9,7 +9,7 @@ import ConfirmationNumberRoundedIcon from "@mui/icons-material/ConfirmationNumbe
 import SimCardRoundedIcon from "@mui/icons-material/SimCardRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import { visuallyHidden } from "@mui/utils";
-import { partnerLinks } from "@/components/home/home-content";
+import { partnerLinks, tiqetsSearchLink } from "@/components/home/home-content";
 import VerifiedUserOutlinedIcon from "@mui/icons-material/VerifiedUserOutlined";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { useEffect, useRef } from "react";
@@ -32,8 +32,9 @@ type PlanmeGlobalPreparationProps = {
   onSearchAgain: () => void;
 };
 
-export function PlanmeGlobalPreparation({ origin, destination, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
+export function PlanmeGlobalPreparation({ origin, internationalSide, destination, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
   const { t, locale } = useLocale();
+  const tourHref = tiqetsSearchLink(internationalSide === "origin" ? origin : destination, locale);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
@@ -79,7 +80,7 @@ export function PlanmeGlobalPreparation({ origin, destination, attributions = []
               <Typography component="h3" sx={{ color: "#124b97", fontSize: 21, fontWeight: 750 }}>{t(title)}</Typography>
               <Typography sx={{ mt: 1, color: "#62738c", fontSize: 14, lineHeight: 1.75 }}>{t(description)}</Typography>
               {href && <Box sx={{ mt: "auto", pt: 2.5 }}>
-                <Button href={href} target="_parent" rel="sponsored noopener noreferrer" variant="outlined" endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />} sx={{ minHeight: 48, borderRadius: 2, fontWeight: 700, "&:focus-visible": { outline: "2px solid #1660df", outlineOffset: 3 } }}>
+                <Button href={href === partnerLinks.tour ? tourHref : href} target="_parent" rel="sponsored noopener noreferrer" variant="outlined" endIcon={<ArrowForwardRoundedIcon aria-hidden="true" />} sx={{ minHeight: 48, borderRadius: 2, fontWeight: 700, "&:focus-visible": { outline: "2px solid #1660df", outlineOffset: 3 } }}>
                   {t(action)}
                   <Box component="span" sx={visuallyHidden}>{t("(제휴 사이트)")}</Box>
                 </Button>
