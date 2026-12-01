@@ -9,6 +9,8 @@ export type PlanmeGlobalTripPreparation = {
   countryName: string;
   countryCode: string;
   internationalSide: "origin" | "destination";
+  /** 도착 나라(국내면 KR). 도착 나라 판정 실패면 null이고 eSIM·항공은 지금 링크를 씁니다. internationalSide "origin"은 판정 실패도 포함합니다. */
+  destinationCountryCode: string | null;
   /** 항공 링크 출발 도시(Aviasales 도시 IATA). 조회 실패면 null이고 지금 링크를 씁니다. */
   originCityCode: string | null;
   attributions?: PlanmePlaceAttribution[];
@@ -40,6 +42,8 @@ export async function resolvePlanmeGlobalTrip(input: {
     countryName: country.countryName,
     countryCode: country.countryCode,
     internationalSide,
+    destinationCountryCode: destinationCountry.status === "international" ? destinationCountry.countryCode
+      : destinationCountry.status === "domestic" ? "KR" : null,
     originCityCode: await lookupAviasalesCityCode(origin, originCountryCode),
     ...(attributions.length ? { attributions } : {}),
   };

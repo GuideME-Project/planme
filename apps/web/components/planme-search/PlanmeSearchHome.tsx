@@ -168,8 +168,7 @@ export function PlanmeSearchHome({
           origin={globalPreparation.origin}
           destination={globalPreparation.destination}
           countryName={globalPreparation.countryName}
-          countryCode={globalPreparation.countryCode}
-          internationalSide={globalPreparation.internationalSide}
+          destinationCountryCode={globalPreparation.destinationCountryCode}
           originCityCode={globalPreparation.originCityCode}
           attributions={globalPreparation.attributions}
           onSearchAgain={searchAgain}

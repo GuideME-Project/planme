@@ -27,19 +27,18 @@ type PlanmeGlobalPreparationProps = {
   origin: string;
   destination: string;
   countryName: string;
-  countryCode: string;
-  internationalSide: "origin" | "destination";
+  destinationCountryCode?: string | null;
   originCityCode?: string | null;
   attributions?: PlanmePlaceAttribution[];
   onSearchAgain: () => void;
 };
 
-export function PlanmeGlobalPreparation({ origin, destination, countryCode, internationalSide, originCityCode, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
+export function PlanmeGlobalPreparation({ origin, destination, destinationCountryCode, originCityCode, attributions = [], onSearchAgain }: PlanmeGlobalPreparationProps) {
   const { t, locale } = useLocale();
   const destinationHrefs: Record<string, string> = {
-    [partnerLinks.flight]: aviasalesRouteLink({ originCityCode, countryCode, internationalSide }),
+    [partnerLinks.flight]: aviasalesRouteLink({ originCityCode, destinationCountryCode }),
     [partnerLinks.tour]: tiqetsSearchLink(destination, locale),
-    [partnerLinks.esim]: yesimCountryLink({ countryCode, internationalSide }, locale),
+    [partnerLinks.esim]: yesimCountryLink(destinationCountryCode, locale),
   };
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 

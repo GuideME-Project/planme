@@ -15,19 +15,19 @@ const params = (trip: Parameters<typeof aviasalesRouteLink>[0]) => {
 };
 
 // 국내→해외: 출발 도시(SEL) → 도착 나라(VN)
-assert.equal(params({ originCityCode: "SEL", countryCode: "VN", internationalSide: "destination" }), "SELVN1");
-// 해외→국내: countryCode는 출발 나라(JP)지만 도착은 한국(GUI-495 방향 사고 재발 방지)
-assert.equal(params({ originCityCode: "TYO", countryCode: "JP", internationalSide: "origin" }), "TYOKR1");
-// 해외→해외: 출발 도시(PAR) → 도착 나라(IT), 소문자 나라 코드도 대문자로(params는 대소문자 구분)
-assert.equal(params({ originCityCode: "PAR", countryCode: "it", internationalSide: "destination" }), "PARIT1");
-// 예전 언어 전환 draft처럼 internationalSide가 없으면 해외 쪽을 목적지로 봅니다.
-assert.equal(params({ originCityCode: "SEL", countryCode: "TH" }), "SELTH1");
+assert.equal(params({ originCityCode: "SEL", destinationCountryCode: "VN" }), "SELVN1");
+// 해외→국내: 도착 나라 KR(도착이 domestic일 때만 KR, check-partner-destination-country.ts)
+assert.equal(params({ originCityCode: "TYO", destinationCountryCode: "KR" }), "TYOKR1");
+// 해외→해외: 소문자 나라 코드도 대문자로(params는 대소문자 구분)
+assert.equal(params({ originCityCode: "PAR", destinationCountryCode: "it" }), "PARIT1");
 
-// 출발 도시 코드가 없거나 형식이 다르면 지금 링크
+// 출발 도시 코드나 도착 나라가 없거나 형식이 다르면 지금 링크
 for (const originCityCode of [null, undefined, "", "sel", "SE", "SEL1"]) {
-  assert.equal(aviasalesRouteLink({ originCityCode, countryCode: "VN", internationalSide: "destination" }), partnerLinks.flight, String(originCityCode));
+  assert.equal(aviasalesRouteLink({ originCityCode, destinationCountryCode: "VN" }), partnerLinks.flight, String(originCityCode));
 }
-assert.equal(aviasalesRouteLink({ originCityCode: "SEL", countryCode: "", internationalSide: "destination" }), partnerLinks.flight);
+for (const destinationCountryCode of [null, undefined, "", "KOR"]) {
+  assert.equal(aviasalesRouteLink({ originCityCode: "SEL", destinationCountryCode }), partnerLinks.flight, String(destinationCountryCode));
+}
 
 // 자동완성 응답: 출발 나라와 같은 나라에서 이름이 같은 도시만(행정구역 접미사는 떼고 비교)
 const hanoi = [{ type: "city", code: "HAN", name: "Hanoi", country_code: "VN" }, { type: "city", code: "HMA", name: "Hanoi", country_code: "RU" }];

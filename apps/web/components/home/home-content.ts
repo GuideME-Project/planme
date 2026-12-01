@@ -26,10 +26,10 @@ export function tiqetsSearchLink(query: string, locale: Locale) {
   return link.toString();
 }
 
-// Travelpayouts 대시보드 Planme 프로젝트에서 만든 Yesim full link(partnerLinks.esim과 같은 campaign_id·p)에서 u만 도착 나라 페이지로 바꿉니다. Yesim에 없는 나라는 지금 링크를 씁니다.
-// countryCode는 해외 쪽 나라라서 해외→국내(internationalSide "origin")면 출발 나라입니다. 그때 도착 나라는 한국입니다.
-export function yesimCountryLink(trip: { countryCode: string; internationalSide?: "origin" | "destination" }, locale: Locale) {
-  const slug = yesimCountrySlugs[trip.internationalSide === "origin" ? "KR" : trip.countryCode.toUpperCase()];
+// Travelpayouts 대시보드 Planme 프로젝트에서 만든 Yesim full link(partnerLinks.esim과 같은 campaign_id·p)에서 u만 도착 나라 페이지로 바꿉니다.
+// 도착 나라를 판정하지 못했거나(null) Yesim에 없는 나라면 지금 링크를 씁니다.
+export function yesimCountryLink(destinationCountryCode: string | null | undefined, locale: Locale) {
+  const slug = destinationCountryCode ? yesimCountrySlugs[destinationCountryCode.toUpperCase()] : undefined;
   if (!slug) return partnerLinks.esim;
   const link = new URL("https://tp.media/r?campaign_id=224&marker=766533&p=5998&trs=576970");
   link.searchParams.set("u", `https://yesim.app/${locale === "ko" ? "ko/" : ""}country/${slug}/`);
@@ -37,10 +37,9 @@ export function yesimCountryLink(trip: { countryCode: string; internationalSide?
 }
 
 // Travelpayouts 대시보드 Planme 프로젝트에서 만든 Aviasales full link(partnerLinks.flight와 같은 campaign_id·p)에서 u만 날짜 없는 노선 검색 폼으로 바꿉니다.
-// params는 출발 도시 IATA + 도착 나라 코드 + 어른 1명입니다(https://support.travelpayouts.com/hc/en-us/articles/5711895629714). 출발 도시 코드가 없으면 지금 링크를 씁니다.
-export function aviasalesRouteLink(trip: { originCityCode?: string | null; countryCode: string; internationalSide?: "origin" | "destination" }) {
-  // countryCode는 해외 쪽 나라라서 해외→국내(internationalSide "origin")면 출발 나라입니다. 그때 도착 나라는 한국입니다.
-  const destination = trip.internationalSide === "origin" ? "KR" : trip.countryCode.toUpperCase();
+// params는 출발 도시 IATA + 도착 나라 코드 + 어른 1명입니다(https://support.travelpayouts.com/hc/en-us/articles/5711895629714). 출발 도시나 도착 나라를 모르면 지금 링크를 씁니다.
+export function aviasalesRouteLink(trip: { originCityCode?: string | null; destinationCountryCode?: string | null }) {
+  const destination = trip.destinationCountryCode?.toUpperCase() ?? "";
   if (!/^[A-Z]{3}$/.test(trip.originCityCode ?? "") || !/^[A-Z]{2}$/.test(destination)) return partnerLinks.flight;
   const link = new URL("https://tp.media/r?campaign_id=100&marker=766533&p=4114&trs=576970");
   link.searchParams.set("u", `https://www.aviasales.com/?params=${trip.originCityCode}${destination}1`);
