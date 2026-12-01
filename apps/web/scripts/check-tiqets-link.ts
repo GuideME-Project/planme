@@ -10,4 +10,15 @@ assert.equal(link.searchParams.get("p"), "2074");
 assert.equal(link.searchParams.get("u"), "https://www.tiqets.com/ko/search?q=%ED%9B%84%EC%97%90");
 assert.equal(new URL(tiqetsSearchLink("Ho Chi Minh & Co", "en")).searchParams.get("u"), "https://www.tiqets.com/en/search?q=Ho+Chi+Minh+%26+Co");
 assert.equal(new URL(tiqetsSearchLink("후에", "en")).searchParams.get("u"), "https://www.tiqets.com/ko/search?q=%ED%9B%84%EC%97%90");
+
+const query = (name: string, locale: "ko" | "en" = "ko") => new URL(new URL(tiqetsSearchLink(name, locale)).searchParams.get("u")!).searchParams.get("q");
+// Google Places 이름의 긴 행정구역 접미사는 Tiqets 검색 0건이라 뗍니다(2026-12-01 Tiqets 실측).
+for (const [name, expected] of [["서울특별시", "서울"], ["부산광역시", "부산"], ["세종특별자치시", "세종"], ["제주특별자치도", "제주"], [" 강원특별자치도 ", "강원"]]) {
+  assert.equal(query(name), expected, name);
+}
+// 시·도로 끝나는 지명은 그대로 둡니다(도쿄도·제주도도 Tiqets 결과에 목적지가 나옴).
+for (const name of ["경기도", "제주도", "도쿄도", "오사카시", "올랜도", "아시시", "트빌리시", "특별시"]) {
+  assert.equal(query(name), name, name);
+}
+assert.equal(query("Bratislava", "en"), "Bratislava");
 console.log("Tiqets 목적지 제휴 링크 검사 통과");
