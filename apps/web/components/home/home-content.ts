@@ -1,5 +1,6 @@
 import { homeMediaUrl } from "./home-media";
 import type { Locale } from "@/lib/i18n/routing";
+import { yesimCountrySlugs } from "./yesim-country-slugs";
 // Affiliate links retained from the existing PlanME home.
 // WinkME and GiftME URLs match GuideME-App origin/main 9fa8ed0.
 export const partnerLinks = {
@@ -22,6 +23,16 @@ export function tiqetsSearchLink(query: string, locale: Locale) {
   // Places 이름의 긴 행정구역 접미사(서울특별시 등)는 Tiqets 검색이 0건이라 뗍니다. 시·도는 올랜도·아시시처럼 지명 일부일 수 있어 둡니다.
   const q = query.trim().replace(/^(.+?)(특별자치시|특별자치도|특별시|광역시)$/, "$1");
   link.searchParams.set("u", `https://www.tiqets.com/${site}/search?${new URLSearchParams({ q })}`);
+  return link.toString();
+}
+
+// Travelpayouts 대시보드 Planme 프로젝트에서 만든 Yesim full link(partnerLinks.esim과 같은 campaign_id·p)에서 u만 도착 나라 페이지로 바꿉니다. Yesim에 없는 나라는 지금 링크를 씁니다.
+// countryCode는 해외 쪽 나라라서 해외→국내(internationalSide "origin")면 출발 나라입니다. 그때 도착 나라는 한국입니다.
+export function yesimCountryLink(trip: { countryCode: string; internationalSide?: "origin" | "destination" }, locale: Locale) {
+  const slug = yesimCountrySlugs[trip.internationalSide === "origin" ? "KR" : trip.countryCode.toUpperCase()];
+  if (!slug) return partnerLinks.esim;
+  const link = new URL("https://tp.media/r?campaign_id=224&marker=766533&p=5998&trs=576970");
+  link.searchParams.set("u", `https://yesim.app/${locale === "ko" ? "ko/" : ""}country/${slug}/`);
   return link.toString();
 }
 
