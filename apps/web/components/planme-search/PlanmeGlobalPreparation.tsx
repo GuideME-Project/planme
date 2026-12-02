@@ -20,7 +20,8 @@ const PREPARATION_CARDS = [
   { title: "숙박", href: undefined, action: "", caption: "편안한 머무름", description: "여행 동선에 맞는 숙소 위치를 생각해 보세요.", Icon: HotelRoundedIcon, color: "#7c50bc", background: "#f2edfc" },
   { title: "체험 · 티켓", href: partnerLinks.tour, action: "Tiqets로 이동", caption: "기억에 남을 순간", description: "꼭 해보고 싶은 체험과 방문지를 골라보세요.", Icon: ConfirmationNumberRoundedIcon, color: "#b55e27", background: "#fff2e6" },
   { title: "eSIM", href: partnerLinks.esim, action: "Yesim으로 이동", caption: "도착하자마자 연결", description: "사용할 데이터와 휴대폰 호환 여부를 확인해 보세요.", Icon: SimCardRoundedIcon, color: "#187b77", background: "#e7f6f3" },
-  { title: "여행자 보험", href: partnerLinks.insurance, action: "EKTA로 이동", caption: "마음까지 든든하게", description: "여행 기간과 필요한 보장 내용을 살펴보세요.", Icon: VerifiedUserOutlinedIcon, color: "#587086", background: "#edf2f7" },
+  // EKTA 제휴가 2026-10 종료돼(Travelpayouts 프로그램 비활성) 대체 보험 제휴가 정해질 때까지 버튼 없이 둡니다.
+  { title: "여행자 보험", href: undefined, action: "", caption: "마음까지 든든하게", description: "여행 기간과 필요한 보장 내용을 살펴보세요.", Icon: VerifiedUserOutlinedIcon, color: "#587086", background: "#edf2f7" },
 ];
 
 type PlanmeGlobalPreparationProps = {
