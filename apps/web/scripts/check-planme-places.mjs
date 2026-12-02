@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { autocompletePlanmePlaces, PlanmePlacesError, resolveSelectedPlanmePlace } from "../lib/planme-places.ts";
+import { registerHooks } from "node:module";
+import { extname } from "node:path";
+
+// planme-places.ts imports local TypeScript without an extension.
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier.startsWith(".") && !extname(specifier) ? `${specifier}.ts` : specifier, context);
+} });
+const { autocompletePlanmePlaces, PlanmePlacesError, resolveSelectedPlanmePlace } = await import("../lib/planme-places.ts");
 
 // Real configured provider only; no fixtures or intercepted responses.
 // node --env-file=apps/web/.env.local apps/web/scripts/check-planme-places.mjs --confirm-external-api

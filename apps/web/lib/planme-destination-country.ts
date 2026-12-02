@@ -19,8 +19,20 @@ export type DestinationGeocodingResponse = {
   }>;
 };
 
+// 한국 극점(국토지리정보원, 1/50,000 지형도 ±5″): 동단 독도 동도 131°52′22″E, 남단 마라도 33°06′43″N.
+// https://www.molit.go.kr/kids/USR/WPGE0201/m_36059/DTL.jsp
+// 남한 서단 백령도(약 124°36′E)와 북단 고성(약 38°37′N)은 공식 극점이 아니어서 근삿값입니다. 사방 약 0.1° 여유를 둡니다.
+// 넉넉한 사각형이라 대마도·규슈 북부·옹진·개성도 안에 들어갑니다. 그런 곳은 Google이 보통 나라 항목을 주므로 이 판정까지 오지 않습니다.
+const KOREA_BOUNDS = { south: 33.0, north: 38.75, west: 124.5, east: 132.0 };
+
+/** 나라 항목이 없는 Google 결과를 해외로 볼지 정할 때만 씁니다. 사각형 안이면 해외로 보지 않습니다. */
+export function isInsideKoreaBounds(lat: number, lng: number) {
+  return lat >= KOREA_BOUNDS.south && lat <= KOREA_BOUNDS.north && lng >= KOREA_BOUNDS.west && lng <= KOREA_BOUNDS.east;
+}
+
 export type PlanmeDestinationCountry =
-  | { status: "international"; countryCode: string; countryName: string }
+  // countryCode·countryName null: 나라 항목은 없지만 좌표가 한국 밖인 해외(코소보 프리슈티나 등)
+  | { status: "international"; countryCode: string | null; countryName: string | null }
   | { status: "domestic"; destination: string }
   | { status: "unresolved" }
   | { status: "unavailable" };
@@ -89,6 +101,11 @@ function classifyGeocodingResult(
   const countries = result.address_components.filter((component) =>
     Array.isArray(component?.types) && component.types.includes("country"),
   );
+  if (countries.length === 0) {
+    return isInsideKoreaBounds(coordinate.lat, coordinate.lng)
+      ? { status: "unresolved" }
+      : { status: "international", countryCode: null, countryName: null };
+  }
   const country = countries[0];
   if (
     countries.length !== 1 || typeof country?.short_name !== "string" ||
