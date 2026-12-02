@@ -38,8 +38,37 @@ export type PlanmeDestinationCountry =
   | { status: "unavailable" };
 
 export async function resolvePlanmeDestinationCountry(destination: string): Promise<PlanmeDestinationCountry> {
+  const payload = await requestDestinationGeocoding(destination);
+  return payload ? classifyPlanmeDestinationCountry(destination, payload) : { status: "unavailable" };
+}
+
+// Geocoding 결과 types 중 장소를 뜻하는 값입니다. https://developers.google.com/maps/documentation/geocoding/requests-geocoding#Types
+const PLACE_RESULT_TYPES = ["point_of_interest", "tourist_attraction", "natural_feature"];
+
+/**
+ * 직접 입력한 국내 관광지·지명(고성 통일전망대, 남산타워 등)의 Google 좌표입니다.
+ * 결과가 한국 안의 장소 1건일 때만 돌려줍니다. 체인 상호(스타벅스·이마트 등)는 Google이 결과를 주지 않아 null입니다.
+ */
+export async function lookupPlanmeDomesticPlaceCoordinate(destination: string, signal?: AbortSignal) {
+  const payload = await requestDestinationGeocoding(destination, signal);
+  return payload ? pickPlanmeDomesticPlaceCoordinate(destination, payload) : null;
+}
+
+export function pickPlanmeDomesticPlaceCoordinate(destination: string, payload: DestinationGeocodingResponse) {
+  const result = payload?.status === "OK" && Array.isArray(payload.results) && payload.results.length === 1
+    ? payload.results[0]
+    : null;
+  if (!result || classifyGeocodingResult(destination, result).status !== "domestic") return null;
+  if (!Array.isArray(result.types) || !result.types.some((type) => PLACE_RESULT_TYPES.includes(type))) return null;
+  const location = result.geometry?.location;
+  return location && typeof location.lat === "number" && typeof location.lng === "number"
+    ? { lat: location.lat, lng: location.lng }
+    : null;
+}
+
+async function requestDestinationGeocoding(destination: string, signal?: AbortSignal) {
   const key = process.env.PLANME_GOOGLE_MAPS_API_KEY?.trim();
-  if (!key) return { status: "unavailable" };
+  if (!key) return null;
 
   const url = new URL(GOOGLE_GEOCODING_URL);
   url.searchParams.set("address", destination);
@@ -47,16 +76,16 @@ export async function resolvePlanmeDestinationCountry(destination: string): Prom
   url.searchParams.set("region", "kr");
   url.searchParams.set("key", key);
   try {
+    const timeout = AbortSignal.timeout(COUNTRY_LOOKUP_TIMEOUT_MS);
     const response = await fetch(url, {
-      signal: AbortSignal.timeout(COUNTRY_LOOKUP_TIMEOUT_MS),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       cache: "no-store",
     });
-    if (!response.ok) return { status: "unavailable" };
-    const payload = JSON.parse(await response.text()) as DestinationGeocodingResponse;
-    return classifyPlanmeDestinationCountry(destination, payload);
+    if (!response.ok) return null;
+    return JSON.parse(await response.text()) as DestinationGeocodingResponse;
   } catch {
     // Do not log the request URL: it contains the server API key.
-    return { status: "unavailable" };
+    return null;
   }
 }
 

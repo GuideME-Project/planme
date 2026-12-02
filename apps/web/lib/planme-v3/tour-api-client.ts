@@ -17,6 +17,9 @@ const TOUR_API_DEFAULT_MAX_PAGES = 3;
 const COORDINATE_REGION_RADIUS_METERS = 20_000;
 // 후보 선택 장소 거리 한도(planme-selected-destination.ts)와 같은 2km입니다.
 const KEYWORD_REGION_MAX_DISTANCE_METERS = 2_000;
+// 키워드 검색으로 시·군을 정할 때는 관광지·문화시설·축제·여행코스·레포츠만 씁니다.
+// 숙박(32)·쇼핑(38)·음식점(39)은 체인 지점(다이소 등)이 지오코딩 좌표 근처에 우연히 있을 수 있어 뺍니다.
+const KEYWORD_REGION_CONTENT_TYPE_IDS = new Set(["12", "14", "15", "25", "28"]);
 
 type TourApiHeader = {
   resultCode?: string;
@@ -253,6 +256,7 @@ async function resolveTourRegionByCoordinate(input: {
   }
   const maxDistance = input.keyword ? KEYWORD_REGION_MAX_DISTANCE_METERS : COORDINATE_REGION_RADIUS_METERS;
   const nearest = places.items
+    .filter((place) => !input.keyword || KEYWORD_REGION_CONTENT_TYPE_IDS.has(String(place.contenttypeid ?? "").trim()))
     .map((place) => ({ place, distance: distanceToPlace(input.coordinate, place) }))
     .filter((item): item is { place: TourApiCandidateRecord; distance: number } =>
       item.distance !== null && item.distance <= maxDistance)

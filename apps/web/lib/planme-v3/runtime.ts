@@ -12,6 +12,7 @@ import {
 import { createTourApiClient } from "./tour-api-client";
 import { planTourCandidatesWithLuna } from "./luna-planner";
 import { geocodePlanmeAnchor } from "./geocoding";
+import { lookupPlanmeDomesticPlaceCoordinate } from "../planme-destination-country";
 import {
   createPlanmeV3LocalFixtureRuntime,
   isPlanmeV3LocalFixtureEnabled,
@@ -59,8 +60,13 @@ export function getPlanmeV3Runtime(requestOrigin?: string) {
     pageOrigin,
     usageRecorder: recordWebPlanmeUsage,
     resolveDestination: tourApi.resolveDestination,
-    resolveRegionByCoordinate: (coordinate, keyword, signal) =>
-      tourApi.resolveRegionByCoordinate(coordinate, { keyword, signal }),
+    resolveRegionByCoordinate: async (coordinate, keyword, signal) => {
+      const region = await tourApi.resolveRegionByCoordinate(coordinate, { keyword, signal });
+      if (region) return region;
+      // 키워드 검색 결과가 좌표 근처에 없으면(고성 통일전망대·남산타워), Google이 한국 안 장소 1건으로 찾은 입력만 그 좌표의 시·군으로 씁니다.
+      const place = await lookupPlanmeDomesticPlaceCoordinate(keyword, signal);
+      return place ? tourApi.resolveRegionByCoordinate(place, { signal }) : null;
+    },
     listCandidates: tourApi.listCandidates,
     planCandidates: ({ signal, ...input }) =>
       planTourCandidatesWithLuna(input, {

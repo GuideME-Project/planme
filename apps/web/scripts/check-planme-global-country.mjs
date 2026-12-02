@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { resolvePlanmeDestinationCountry } from "../lib/planme-destination-country.ts";
+import { lookupPlanmeDomesticPlaceCoordinate, resolvePlanmeDestinationCountry } from "../lib/planme-destination-country.ts";
 
 // Uses the configured real provider, without fixtures or request interception.
 // node --env-file=apps/web/.env.local apps/web/scripts/check-planme-global-country.mjs --confirm-external-api
@@ -24,6 +24,17 @@ for (const testCase of cases) {
   if (testCase.countryCode) assert.equal(result.countryCode, testCase.countryCode);
   if (testCase.destination) assert.equal(result.destination, testCase.destination);
   console.log(`${testCase.query}: ${JSON.stringify(result)}`);
+}
+
+// GUI-516: 직접 입력 관광지·지명은 Google 장소 좌표를 받고, 체인 상호는 받지 않습니다.
+for (const query of ["고성 통일전망대", "남산타워"]) {
+  const coordinate = await lookupPlanmeDomesticPlaceCoordinate(query);
+  assert.ok(coordinate, `${query}: 장소 좌표 없음`);
+  console.log(`${query}: ${JSON.stringify(coordinate)}`);
+}
+for (const query of ["스타벅스", "이마트", "김밥천국", "다이소"]) {
+  assert.equal(await lookupPlanmeDomesticPlaceCoordinate(query), null, query);
+  console.log(`${query}: 장소 좌표 없음`);
 }
 
 const configuredKey = process.env.PLANME_GOOGLE_MAPS_API_KEY;

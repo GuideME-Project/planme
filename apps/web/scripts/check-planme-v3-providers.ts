@@ -824,8 +824,11 @@ async function checkTourRegionByCoordinate() {
       if (url.pathname.endsWith("/searchKeyword2")) {
         return tourEnvelope([
           // 제목은 입력과 달라도 좌표가 2km 안이면 그 시·군을 씁니다.
-          { title: "파주 임진각(평화누리공원)", mapx: "126.7434", mapy: "37.8908", lDongRegnCd: "41", lDongSignguCd: "480" },
-          { title: "먼 곳", mapx: "126.9425", mapy: "33.4581", lDongRegnCd: "50", lDongSignguCd: "130" },
+          // 쇼핑(38)·음식점(39)은 좌표가 같아도 쓰지 않습니다(체인 지점 오판 방지).
+          { title: "임진각 기념품점", contenttypeid: "38", mapx: "126.7418", mapy: "37.8895", lDongRegnCd: "50", lDongSignguCd: "130" },
+          { title: "임진각식당", contenttypeid: "39", mapx: "126.7418", mapy: "37.8895", lDongRegnCd: "50", lDongSignguCd: "130" },
+          { title: "파주 임진각(평화누리공원)", contenttypeid: "12", mapx: "126.7434", mapy: "37.8908", lDongRegnCd: "41", lDongSignguCd: "480" },
+          { title: "먼 곳", contenttypeid: "12", mapx: "126.9425", mapy: "33.4581", lDongRegnCd: "50", lDongSignguCd: "130" },
         ]);
       }
       if (url.pathname.endsWith("/locationBasedList2")) {

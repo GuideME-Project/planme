@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { aviasalesRouteLink, partnerLinks, tiqetsSearchLink, yesimCountryLink } from "../components/home/home-content";
-import { classifyPlanmeDestinationCountry, isInsideKoreaBounds } from "../lib/planme-destination-country";
+import { classifyPlanmeDestinationCountry, isInsideKoreaBounds, pickPlanmeDomesticPlaceCoordinate } from "../lib/planme-destination-country";
 import { resolvePlanmeGlobalTrip } from "../lib/planme-global-trip";
 import type { resolveSelectedPlanmePlace } from "../lib/planme-places";
 
@@ -48,6 +48,20 @@ const mixed = { status: "OK", results: [...noCountry(PRISTINA).results, ...count
 assert.deepEqual(classifyPlanmeDestinationCountry("섞임", mixed), { status: "unresolved" });
 const twoUnknown = { status: "OK", results: [...noCountry(PRISTINA).results, ...noCountry({ lat: 42.6, lng: 21.2 }).results] };
 assert.equal(classifyPlanmeDestinationCountry("둘", twoUnknown).status, "international");
+
+// GUI-516: 직접 입력 관광지·지명의 Google 좌표는 한국 안 장소 1건일 때만 씁니다(체인 상호는 Google이 결과를 주지 않음).
+const GOSEONG = { lat: 38.5867, lng: 128.3748 };
+const place = (types: string[], location: Coordinate = GOSEONG, code = "KR", extra: object = {}) => ({
+  types, geometry: { location }, address_components: [{ short_name: code, long_name: code, types: ["country", "political"] }], ...extra,
+});
+assert.deepEqual(pickPlanmeDomesticPlaceCoordinate("고성 통일전망대", { status: "OK", results: [place(["establishment", "point_of_interest"])] }), GOSEONG);
+assert.deepEqual(pickPlanmeDomesticPlaceCoordinate("남산타워", { status: "OK", results: [place(["tourist_attraction"])] }), GOSEONG);
+assert.deepEqual(pickPlanmeDomesticPlaceCoordinate("성산일출봉", { status: "OK", results: [place(["establishment", "natural_feature"])] }), GOSEONG);
+assert.equal(pickPlanmeDomesticPlaceCoordinate("스타벅스", { status: "ZERO_RESULTS", results: [] }), null);
+assert.equal(pickPlanmeDomesticPlaceCoordinate("둘", { status: "OK", results: [place(["point_of_interest"]), place(["point_of_interest"])] }), null);
+assert.equal(pickPlanmeDomesticPlaceCoordinate("부분", { status: "OK", results: [place(["point_of_interest"], GOSEONG, "KR", { partial_match: true })] }), null);
+assert.equal(pickPlanmeDomesticPlaceCoordinate("명동", { status: "OK", results: [place(["political", "sublocality"])] }), null);
+assert.equal(pickPlanmeDomesticPlaceCoordinate("도쿄타워", { status: "OK", results: [place(["tourist_attraction"], { lat: 35.6586, lng: 139.7454 }, "JP")] }), null);
 
 // 3) 해외 안내 결과: 직접 입력·후보 선택 × 출발·도착 방향
 type SelectedPlace = NonNullable<Awaited<ReturnType<typeof resolveSelectedPlanmePlace>>>;

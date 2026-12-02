@@ -113,7 +113,7 @@ export type PlanmeV3OrchestratorDependencies = {
     destination: string,
     signal?: AbortSignal,
   ) => Promise<TourDestinationResolution | null>;
-  /** 목적지 제목 매칭이 실패했을 때 지오코딩 좌표 근처 TourAPI 검색 결과로 시·군을 정합니다. */
+  /** 목적지 제목 매칭이 실패했을 때 지오코딩 좌표 근처 TourAPI 검색 결과(없으면 Google 장소 좌표)로 시·군을 정합니다. */
   resolveRegionByCoordinate?: (
     coordinate: Coordinate,
     keyword: string,
