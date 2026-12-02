@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { resolveSelectedPlanmePlace } from "../lib/planme-places.ts";
+import { registerHooks } from "node:module";
+import { extname } from "node:path";
+
+// planme-places.ts imports local TypeScript without an extension.
+registerHooks({ resolve(specifier, context, nextResolve) {
+  return nextResolve(specifier.startsWith(".") && !extname(specifier) ? `${specifier}.ts` : specifier, context);
+} });
+const { resolveSelectedPlanmePlace } = await import("../lib/planme-places.ts");
 
 // Offline check of the 100-char searchText fallback; Google responses are stubbed.
 // node apps/web/scripts/check-planme-places-search-text.mjs
