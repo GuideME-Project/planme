@@ -9,7 +9,6 @@ export const partnerLinks = {
   // Same Aviasales hotel link as GuideME-App c2c870db (RestME intro).
   stay: "https://aviasales.tpx.lt/3zE4l2bQ",
   esim: "https://yesim.tpx.lt/oACpSmbo",
-  insurance: "https://ektatraveling.tpx.lt/dJ5LpEr4",
   wink: "https://www.winkme.kr/",
   gift: "https://www.giftme.kr/",
   regionalNews: "https://guideme.co.kr/html_file.php?file=normal_area.html&file2=default_area.html&now_category=%EC%A7%80%EC%97%AD%EB%89%B4%EC%8A%A4",
