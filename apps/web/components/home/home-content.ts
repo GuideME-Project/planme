@@ -1,5 +1,6 @@
 import { homeMediaUrl } from "./home-media";
 import type { Locale } from "@/lib/i18n/routing";
+import { yesimCountrySlugs } from "./yesim-country-slugs";
 // Affiliate links retained from the existing PlanME home.
 // WinkME and GiftME URLs match GuideME-App origin/main 9fa8ed0.
 export const partnerLinks = {
@@ -22,6 +23,26 @@ export function tiqetsSearchLink(query: string, locale: Locale) {
   // Places 이름의 긴 행정구역 접미사(서울특별시 등)는 Tiqets 검색이 0건이라 뗍니다. 시·도는 올랜도·아시시처럼 지명 일부일 수 있어 둡니다.
   const q = query.trim().replace(/^(.+?)(특별자치시|특별자치도|특별시|광역시)$/, "$1");
   link.searchParams.set("u", `https://www.tiqets.com/${site}/search?${new URLSearchParams({ q })}`);
+  return link.toString();
+}
+
+// Travelpayouts 대시보드 Planme 프로젝트에서 만든 Yesim full link(partnerLinks.esim과 같은 campaign_id·p)에서 u만 도착 나라 페이지로 바꿉니다.
+// 도착 나라를 판정하지 못했거나(null) Yesim에 없는 나라면 지금 링크를 씁니다.
+export function yesimCountryLink(destinationCountryCode: string | null | undefined, locale: Locale) {
+  const slug = destinationCountryCode ? yesimCountrySlugs[destinationCountryCode.toUpperCase()] : undefined;
+  if (!slug) return partnerLinks.esim;
+  const link = new URL("https://tp.media/r?campaign_id=224&marker=766533&p=5998&trs=576970");
+  link.searchParams.set("u", `https://yesim.app/${locale === "ko" ? "ko/" : ""}country/${slug}/`);
+  return link.toString();
+}
+
+// Travelpayouts 대시보드 Planme 프로젝트에서 만든 Aviasales full link(partnerLinks.flight와 같은 campaign_id·p)에서 u만 날짜 없는 노선 검색 폼으로 바꿉니다.
+// params는 출발 도시 IATA + 도착 나라 코드 + 어른 1명입니다(https://support.travelpayouts.com/hc/en-us/articles/5711895629714). 출발 도시나 도착 나라를 모르면 지금 링크를 씁니다.
+export function aviasalesRouteLink(trip: { originCityCode?: string | null; destinationCountryCode?: string | null }) {
+  const destination = trip.destinationCountryCode?.toUpperCase() ?? "";
+  if (!/^[A-Z]{3}$/.test(trip.originCityCode ?? "") || !/^[A-Z]{2}$/.test(destination)) return partnerLinks.flight;
+  const link = new URL("https://tp.media/r?campaign_id=100&marker=766533&p=4114&trs=576970");
+  link.searchParams.set("u", `https://www.aviasales.com/?params=${trip.originCityCode}${destination}1`);
   return link.toString();
 }
 
