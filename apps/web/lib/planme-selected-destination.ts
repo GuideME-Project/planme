@@ -10,16 +10,22 @@ export async function resolveSelectedDomesticDestination(selected: NonNullable<A
   if (selected.countryCode !== "KR") return null;
   if (selected.isAdministrativeArea) return { searchText: selected.searchText };
   try {
+    const client = createTourApiClient();
+    // One budget for the place lookup and the region fallback.
+    const signal = AbortSignal.timeout(5_000);
     // The existing resolver requires one exact/alias title match and a supported region.
     // Sending the address here would take its region-first branch and lose the POI.
-    const resolution = await createTourApiClient().resolveDestination(selected.name, AbortSignal.timeout(5_000));
+    const resolution = await client.resolveDestination(selected.name, signal);
     const place = resolution?.place;
     const lat = Number(place?.mapy);
     const lng = Number(place?.mapx);
-    if (!place || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-    const distanceMeters = calculateStraightDistanceMeters(selected.coordinate, { lat, lng });
-    if (distanceMeters > SELECTED_PLACE_MAX_DISTANCE_METERS) return null;
-    return { searchText: selected.name, placeTitle: place.title, distanceMeters };
+    if (place && Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+      const distanceMeters = calculateStraightDistanceMeters(selected.coordinate, { lat, lng });
+      if (distanceMeters <= SELECTED_PLACE_MAX_DISTANCE_METERS) return { searchText: selected.name, placeTitle: place.title, distanceMeters };
+    }
+    // 장소를 찾지 못하면 Google 좌표가 있는 시·군으로 일정을 만듭니다(울릉도·성산 일출봉 등).
+    const region = await client.resolveRegionByCoordinate(selected.coordinate, { signal });
+    return region ? { searchText: `${region.regionName} ${region.districtName}`, region } : null;
   } catch {
     return null;
   }

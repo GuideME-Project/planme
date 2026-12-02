@@ -59,6 +59,8 @@ export function getPlanmeV3Runtime(requestOrigin?: string) {
     pageOrigin,
     usageRecorder: recordWebPlanmeUsage,
     resolveDestination: tourApi.resolveDestination,
+    resolveRegionByCoordinate: (coordinate, keyword, signal) =>
+      tourApi.resolveRegionByCoordinate(coordinate, { keyword, signal }),
     listCandidates: tourApi.listCandidates,
     planCandidates: ({ signal, ...input }) =>
       planTourCandidatesWithLuna(input, {

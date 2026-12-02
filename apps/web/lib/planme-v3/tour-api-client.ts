@@ -1,7 +1,9 @@
 import {
+  calculateStraightDistanceMeters,
   normalizeTourTitle,
   recordPlanmeUsageSafely,
   type AllowedTourContentTypeId,
+  type Coordinate,
   type PlanmeUsageRecorder,
   type TourApiCandidateRecord,
 } from "@planme/core";
@@ -11,6 +13,10 @@ const TOUR_API_BASE_PATH = "/B551011/KorService2";
 const TOUR_API_DEFAULT_PAGE_SIZE = 100;
 // Bound a single content-type lookup to protect the development quota.
 const TOUR_API_DEFAULT_MAX_PAGES = 3;
+// locationBasedList2 최대 반경. 고성 통일전망대(Google 좌표)는 가장 가까운 TourAPI 항목이 약 8km 떨어져 있습니다.
+const COORDINATE_REGION_RADIUS_METERS = 20_000;
+// 후보 선택 장소 거리 한도(planme-selected-destination.ts)와 같은 2km입니다.
+const KEYWORD_REGION_MAX_DISTANCE_METERS = 2_000;
 
 type TourApiHeader = {
   resultCode?: string;
@@ -116,6 +122,19 @@ export function createTourApiClient(options: TourApiClientOptions = {}) {
         usageRecorder: options.usageRecorder,
       });
     },
+    resolveRegionByCoordinate(
+      coordinate: Coordinate,
+      lookup: { keyword?: string; signal?: AbortSignal } = {},
+    ) {
+      return resolveTourRegionByCoordinate({
+        coordinate,
+        fetchImpl,
+        keyword: lookup.keyword,
+        serviceKey,
+        signal: lookup.signal,
+        usageRecorder: options.usageRecorder,
+      });
+    },
     listCandidates(query: TourCandidateQuery, signal?: AbortSignal) {
       return listTourCandidates({
         fetchImpl,
@@ -196,6 +215,63 @@ async function resolveTourDestination(input: {
     return null;
   }
   return { region, place };
+}
+
+// 좌표 주변 TourAPI 항목의 법정동 코드로 시·군을 정합니다. 제목은 비교하지 않습니다.
+// keyword가 있으면(직접 입력) 그 검색 결과 중 좌표 가까이 있는 항목만 씁니다. 지오코딩이 상호명(스타벅스 등)을 아무 지점에나 찍는 경우를 거릅니다.
+async function resolveTourRegionByCoordinate(input: {
+  coordinate: Coordinate;
+  fetchImpl: typeof fetch;
+  keyword?: string;
+  serviceKey: string;
+  signal?: AbortSignal;
+  usageRecorder?: PlanmeUsageRecorder;
+}): Promise<TourRegion | null> {
+  const request = <Item>(operation: string, params: Record<string, string>) => requestTourApi<Item>({
+    fetchImpl: input.fetchImpl,
+    operation,
+    params,
+    serviceKey: input.serviceKey,
+    signal: input.signal,
+    usageRecorder: input.usageRecorder,
+  });
+  const [regions, places] = await Promise.all([
+    request<TourApiLegalDongRecord>("ldongCode2", { lDongListYn: "Y", numOfRows: "1000", pageNo: "1" }),
+    input.keyword
+      ? request<TourApiCandidateRecord>("searchKeyword2", { arrange: "A", keyword: input.keyword, numOfRows: "20", pageNo: "1" })
+      : request<TourApiCandidateRecord>("locationBasedList2", {
+          arrange: "E",
+          mapX: String(input.coordinate.lng),
+          mapY: String(input.coordinate.lat),
+          numOfRows: "10",
+          pageNo: "1",
+          radius: String(COORDINATE_REGION_RADIUS_METERS),
+        }),
+  ]);
+  if (regions.status !== "success" || places.status !== "success") {
+    return null;
+  }
+  const maxDistance = input.keyword ? KEYWORD_REGION_MAX_DISTANCE_METERS : COORDINATE_REGION_RADIUS_METERS;
+  const nearest = places.items
+    .map((place) => ({ place, distance: distanceToPlace(input.coordinate, place) }))
+    .filter((item): item is { place: TourApiCandidateRecord; distance: number } =>
+      item.distance !== null && item.distance <= maxDistance)
+    .sort((left, right) => left.distance - right.distance);
+  for (const { place } of nearest) {
+    const region = matchTourRegionCodes(place, regions.items);
+    if (region) {
+      return region;
+    }
+  }
+  return null;
+}
+
+function distanceToPlace(coordinate: Coordinate, place: TourApiCandidateRecord) {
+  const lat = Number(place.mapy);
+  const lng = Number(place.mapx);
+  return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+    ? calculateStraightDistanceMeters(coordinate, { lat, lng })
+    : null;
 }
 
 async function resolveTourRegion(input: {
