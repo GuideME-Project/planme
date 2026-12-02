@@ -6,8 +6,9 @@ type SelectedPlace = NonNullable<Awaited<ReturnType<typeof resolveSelectedPlanme
 export type PlanmeGlobalTripPreparation = {
   origin: string;
   destination: string;
-  countryName: string;
-  countryCode: string;
+  /** 해외 쪽 나라. Google이 나라 항목 없이 한국 밖 좌표만 주면 null입니다(코소보 프리슈티나 등). */
+  countryName: string | null;
+  countryCode: string | null;
   internationalSide: "origin" | "destination";
   /** 도착 나라(국내면 KR). 도착 나라 판정 실패면 null이고 eSIM·항공은 지금 링크를 씁니다. internationalSide "origin"은 판정 실패도 포함합니다. */
   destinationCountryCode: string | null;

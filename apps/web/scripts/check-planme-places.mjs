@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { autocompletePlanmePlaces, PlanmePlacesError, resolveSelectedPlanmePlace } from "../lib/planme-places.ts";
 
 // Real configured provider only; no fixtures or intercepted responses.
-// node --env-file=apps/web/.env.local apps/web/scripts/check-planme-places.mjs --confirm-external-api
+// planme-places.ts가 확장자 없는 import를 써서 tsx로 실행합니다.
+// npx tsx --env-file=apps/web/.env.local apps/web/scripts/check-planme-places.mjs --confirm-external-api
 if (!process.argv.includes("--confirm-external-api")) throw new Error("실제 API 검증에는 --confirm-external-api가 필요합니다.");
 for (const [query, country, region] of [["동탄", "KR", "화성"], ["도쿄", "JP", "도쿄"], ["파리", "FR", "파리"], ["서울 중구", "KR", "서울"], ["부산 중구", "KR", "부산"], ["에버랜드", "KR", "용인"]]) {
   const token = randomUUID();

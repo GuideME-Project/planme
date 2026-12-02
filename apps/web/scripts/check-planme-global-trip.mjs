@@ -32,6 +32,22 @@ for (const [origin, destination, side] of [["LA", "부산", "origin"], ["서울"
   assert.equal(result?.internationalSide ?? null, side, `${origin} → ${destination}`);
   console.log(JSON.stringify({ scenario: `${origin} → ${destination}`, result }));
 }
+// GUI-513: Google이 나라 항목 없이 locality만 주는 프리슈티나(코소보)는 나라를 모르는 해외입니다.
+for (const query of ["프리슈티나", "Pristina"]) {
+  const pristina = await select(query);
+  assert.equal(pristina.countryCode, null, query);
+  const seoul = await select("서울");
+  for (const [origin, destination, selectedOrigin, selectedDestination, side, destinationCountryCode] of [
+    ["서울", query, seoul, pristina, "destination", null], [query, "서울", pristina, seoul, "origin", "KR"],
+    ["서울", query, null, null, "destination", null], [query, "서울", null, null, "origin", "KR"],
+  ]) {
+    const result = await resolvePlanmeGlobalTrip({ origin, destination, selectedOrigin, selectedDestination });
+    assert.equal(result?.internationalSide, side, `${origin} → ${destination}`);
+    assert.equal(result.countryCode, null, `${origin} → ${destination}`);
+    assert.equal(result.destinationCountryCode, destinationCountryCode, `${origin} → ${destination}`);
+    console.log(JSON.stringify({ scenario: `${selectedOrigin ? "선택" : "입력"} ${origin} → ${destination}`, result }));
+  }
+}
 const key = process.env.PLANME_GOOGLE_MAPS_API_KEY;
 try {
   delete process.env.PLANME_GOOGLE_MAPS_API_KEY;

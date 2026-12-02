@@ -1,3 +1,5 @@
+import { isInsideKoreaBounds } from "./planme-destination-country";
+
 const PLACES_URL = "https://places.googleapis.com/v1/places";
 // Bound interactive Google requests so typing and submission can recover from provider failures.
 const PLACES_TIMEOUT_MS = 3_000;
@@ -98,15 +100,17 @@ export async function resolveSelectedPlanmePlace(placeId: string, sessionToken: 
     const country = countries[0];
     const lat = payload.location?.latitude;
     const lng = payload.location?.longitude;
-    if (countries.length !== 1 || typeof country?.shortText !== "string" || !/^[A-Z]{2}$/.test(country.shortText) ||
-      typeof country.longText !== "string" || !country.longText.trim() ||
-      typeof lat !== "number" || !Number.isFinite(lat) || Math.abs(lat) > 90 ||
+    if (typeof lat !== "number" || !Number.isFinite(lat) || Math.abs(lat) > 90 ||
       typeof lng !== "number" || !Number.isFinite(lng) || Math.abs(lng) > 180) return null;
+    const known = countries.length === 1 && typeof country?.shortText === "string" && /^[A-Z]{2}$/.test(country.shortText) &&
+      typeof country.longText === "string" && country.longText.trim() ? { countryCode: country.shortText, countryName: country.longText } : null;
+    // 나라 항목이 없으면 좌표가 한국 밖일 때만 나라를 모르는 해외(코소보 프리슈티나 등)로 받습니다.
+    if (!known && !(countries.length === 0 && !isInsideKoreaBounds(lat, lng))) return null;
     const attributions = Array.isArray(payload.attributions) ? payload.attributions.filter((item) => typeof item?.provider === "string").map((item) => ({
       provider: item.provider,
       ...(typeof item.providerUri === "string" && item.providerUri.startsWith("https://") ? { providerUri: item.providerUri } : {}),
     })) : [];
-    return { countryCode: country.shortText, countryName: country.longText, name, formattedAddress, searchText, isAdministrativeArea: payload.types.includes("political"), coordinate: { lat, lng }, attributions };
+    return { countryCode: known?.countryCode ?? null, countryName: known?.countryName ?? null, name, formattedAddress, searchText, isAdministrativeArea: payload.types.includes("political"), coordinate: { lat, lng }, attributions };
   } catch {
     return null;
   }

@@ -26,7 +26,7 @@ const PREPARATION_CARDS = [
 type PlanmeGlobalPreparationProps = {
   origin: string;
   destination: string;
-  countryName: string;
+  countryName: string | null;
   destinationCountryCode?: string | null;
   originCityCode?: string | null;
   attributions?: PlanmePlaceAttribution[];
