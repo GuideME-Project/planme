@@ -1,8 +1,23 @@
 import en from "./en.json";
 import ko from "./ko.json";
+import koreaRegions from "./korea-regions-en.json";
 import type { Locale } from "./routing";
 
 const dictionaries: Record<Locale, Record<string, string>> = { en, ko };
+const koreaRegionNames = new Map(Object.entries(koreaRegions));
+
+/** 국내 지역명만 영문으로 바꿉니다. 사전에 없는 이름은 원문을 씁니다. 사전 근거: scripts/generate-korea-regions-en.mjs */
+function englishKoreaRegion(text: string) {
+  const name = text.replace(/^대한민국 /, "");
+  const known = koreaRegionNames.get(name);
+  if (known) return known;
+  const [region, ...district] = name.split(" ");
+  const regionName = koreaRegionNames.get(region);
+  const districtName = koreaRegionNames.get(district.join(" "));
+  // TourAPI 영문 표기(Jangan-gu, Suwon-si)처럼 작은 지역을 먼저 씁니다.
+  return regionName && districtName ? `${districtName}, ${regionName}` : text;
+}
+
 export function translate(locale: Locale, text: string): string {
   const normalized = text.replace(/\s+/g, " ").trim();
   const translated = dictionaries[locale][normalized];
@@ -21,7 +36,7 @@ export function translate(locale: Locale, text: string): string {
   const event = normalized.match(/^(.+) (복귀 이동 시작|수하물 보관|복귀|출발|여행 일정)$/);
   if (event) {
     const labels: Record<string, string> = { "복귀 이동 시작": "Return to", "수하물 보관": "Store luggage at", "복귀": "Return to", "출발": "Depart from", "여행 일정": "Itinerary for" };
-    return `${labels[event[2]]} ${event[1]}`;
+    return `${labels[event[2]]} ${englishKoreaRegion(event[1])}`;
   }
   const delivered = normalized.match(/^짐 (.+) 도착$/);
   if (delivered) return `Luggage delivered to ${delivered[1]}`;

@@ -113,6 +113,12 @@ export type PlanmeV3OrchestratorDependencies = {
     destination: string,
     signal?: AbortSignal,
   ) => Promise<TourDestinationResolution | null>;
+  /** 목적지 제목 매칭이 실패했을 때 지오코딩 좌표 근처 TourAPI 검색 결과(없으면 Google 장소 좌표)로 시·군을 정합니다. */
+  resolveRegionByCoordinate?: (
+    coordinate: Coordinate,
+    keyword: string,
+    signal?: AbortSignal,
+  ) => Promise<TourRegion | null>;
   listCandidates: (
     query: TourCandidateQuery,
     signal?: AbortSignal,
@@ -600,10 +606,15 @@ export function createPlanmeV3Orchestrator(
       dependencies.resolveDestination(queued.intent.destination, signal),
     ]);
     const originCoordinate = requireAnchor(origin, "ORIGIN_NOT_RESOLVED");
-    if (!resolvedDestination) {
+    // 제목으로 장소·지역을 못 찾으면 지오코딩 좌표의 시·군으로 일정을 만듭니다(임진각 등). 입력한 목적지 문구는 그대로 둡니다.
+    const coordinateRegion = !resolvedDestination && destination.status === "ready"
+      ? await dependencies.resolveRegionByCoordinate?.(destination.coordinate, queued.intent.destination, signal)
+      : null;
+    const destinationResolution: TourDestinationResolution | null = resolvedDestination ?? (coordinateRegion ? { region: coordinateRegion } : null);
+    if (!destinationResolution) {
       throw new OrchestratorFailure("DESTINATION_NOT_RESOLVED");
     }
-    const { region, candidateRegions, place } = resolvedDestination;
+    const { region, candidateRegions, place } = destinationResolution;
     const destinationPlace = place
       ? normalizeTourCandidate(place, {
           expectedRegionCode: region.regionCode,

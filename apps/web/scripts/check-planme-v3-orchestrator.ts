@@ -579,6 +579,7 @@ async function main() {
     });
   }
   await checkChildDistrictCandidateCollection();
+  await checkCoordinateRegionFallback();
   console.log(
     "PlanME V3 orchestrator checks passed (V3-02, V3-08 staged terminal delivery).",
   );
@@ -776,6 +777,81 @@ async function checkChildDistrictCandidateCollection() {
     ),
     false,
   );
+}
+
+// GUI-516: 제목 매칭이 실패한 직접 입력(임진각)은 지오코딩 좌표의 시·군으로 일정을 만듭니다.
+async function checkCoordinateRegionFallback() {
+  const paju = { regionCode: "41", regionName: "경기도", districtCode: "480", districtName: "파주시" };
+  const imjingak = { lat: 37.8895, lng: 126.7418 };
+  async function resolveAnchorsWith(options: {
+    resolveDestination?: () => Promise<{ region: typeof paju } | null>;
+    geocode?: "ready" | "not_found";
+    fallback?: (() => Promise<typeof paju | null>) | null;
+  }) {
+    const now = Date.parse("2026-12-02T00:00:00.000Z");
+    const jobStore = createMemoryPlanmeV3JobStore({ now: () => now, createId: () => "coordinate-region" });
+    const fallbackCalls: Array<{ coordinate: { lat: number; lng: number }; keyword: string }> = [];
+    const orchestrator = createPlanmeV3Orchestrator({
+      jobStore,
+      tourCache: createMemoryPlanmeV3TourCache({ now: () => now }),
+      now: () => now,
+      pageOrigin: "https://planme.example",
+      createLockOwner: () => "coordinate-region-worker",
+      resolveDestination: options.resolveDestination ?? (async () => null),
+      ...(options.fallback === null ? {} : {
+        resolveRegionByCoordinate: async (coordinate: { lat: number; lng: number }, keyword: string) => {
+          fallbackCalls.push({ coordinate, keyword });
+          return options.fallback ? options.fallback() : paju;
+        },
+      }),
+      geocodeAnchor: async (query) => query === "임진각" && options.geocode === "not_found"
+        ? { status: "not_found" }
+        : { status: "ready", coordinate: query === "임진각" ? imjingak : { lat: 37.5547, lng: 126.9707 } },
+      listCandidates: async () => ({ status: "empty", records: [], totalCount: 0 }),
+      planCandidates: async () => ({ ok: false, errorCode: "OPENAI_CONFIGURATION_MISSING", attempts: 0 }),
+      routeSegment: async () => ({ status: "failed", errorCode: "NOT_USED" }),
+    });
+    const started = await orchestrator.startItinerary(
+      { origin: "서울역", destination: "임진각", durationDays: 1, transportMode: "drive" },
+      "coordinate-region",
+    );
+    if (started.status !== "processing") throw new Error("좌표 시·군 검사 일정이 시작되지 않았습니다.");
+    const advanced = await orchestrator.advanceItinerary(started.itineraryId);
+    const checkpoint = await jobStore.getCheckpoint(started.itineraryId, 1, "resolving_anchors");
+    return {
+      advanced,
+      fallbackCalls,
+      payload: checkpoint?.payload as {
+        region?: unknown;
+        destinationCoordinate?: unknown;
+        intent?: { destination?: string; requestedPlaces?: string[] };
+      } | undefined,
+    };
+  }
+
+  const fallback = await resolveAnchorsWith({});
+  assert.notEqual(fallback.advanced?.status, "failed");
+  assert.deepEqual(fallback.fallbackCalls, [{ coordinate: imjingak, keyword: "임진각" }]);
+  assert.deepEqual(fallback.payload?.region, paju);
+  assert.deepEqual(fallback.payload?.destinationCoordinate, imjingak);
+  assert.equal(fallback.payload?.intent?.destination, "임진각");
+  assert.deepEqual(fallback.payload?.intent?.requestedPlaces, []);
+
+  // 제목·지역 매칭이 성공하면 좌표 시·군을 부르지 않습니다(기존 결과 유지).
+  const matched = await resolveAnchorsWith({ resolveDestination: async () => ({ region: paju }) });
+  assert.deepEqual(matched.fallbackCalls, []);
+  assert.deepEqual(matched.payload?.region, paju);
+
+  for (const [label, options] of [
+    ["좌표 근처 TourAPI 결과 없음", { fallback: async () => null }],
+    ["지오코딩 실패", { geocode: "not_found" as const }],
+    ["좌표 시·군 의존성 없음(로컬 고정 데이터)", { fallback: null }],
+  ] as const) {
+    const failed = await resolveAnchorsWith(options);
+    assert.equal(failed.advanced?.status, "failed", label);
+    assert.equal(failed.advanced?.status === "failed" && failed.advanced.errorCode, "DESTINATION_NOT_RESOLVED", label);
+    if (label === "지오코딩 실패") assert.deepEqual(failed.fallbackCalls, [], label);
+  }
 }
 
 function candidateResponse(

@@ -783,7 +783,86 @@ assert.equal(
   1,
 );
 
+await checkTourRegionByCoordinate();
+
 console.log("PlanME V3 provider contract checks passed (TourAPI, Luna retry/fallback).");
+}
+
+// GUI-516: 좌표 주변 TourAPI 항목의 법정동 코드로 시·군을 정합니다.
+async function checkTourRegionByCoordinate() {
+  const tourEnvelope = (item: object[]) => jsonResponse({
+    response: { header: { resultCode: "0000", resultMsg: "OK" }, body: { totalCount: item.length, items: { item } } },
+  });
+  const regions = [
+    { lDongRegnCd: "41", lDongRegnNm: "경기도" },
+    { lDongRegnCd: "41", lDongRegnNm: "경기도", lDongSignguCd: "480", lDongSignguNm: "파주시" },
+    { lDongRegnCd: "50", lDongRegnNm: "제주특별자치도", lDongSignguCd: "130", lDongSignguNm: "서귀포시" },
+  ];
+  const imjingak = { lat: 37.8895, lng: 126.7418 };
+  const seongsan = { lat: 33.4581, lng: 126.9425 };
+  const paju = { regionCode: "41", regionName: "경기도", districtCode: "480", districtName: "파주시" };
+  const requested: URL[] = [];
+  let ldongStatus = 200;
+  let delayMs = 0;
+  const client = createTourApiClient({
+    serviceKey: "test-key",
+    fetchImpl: async (input, init) => {
+      const url = new URL(String(input));
+      requested.push(url);
+      if (delayMs) {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, delayMs);
+          init?.signal?.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(init.signal?.reason);
+          });
+        });
+      }
+      if (url.pathname.endsWith("/ldongCode2")) {
+        return ldongStatus === 200 ? tourEnvelope(regions) : jsonResponse({}, ldongStatus);
+      }
+      if (url.pathname.endsWith("/searchKeyword2")) {
+        return tourEnvelope([
+          // 제목은 입력과 달라도 좌표가 2km 안이면 그 시·군을 씁니다.
+          // 쇼핑(38)·음식점(39)은 좌표가 같아도 쓰지 않습니다(체인 지점 오판 방지).
+          { title: "임진각 기념품점", contenttypeid: "38", mapx: "126.7418", mapy: "37.8895", lDongRegnCd: "50", lDongSignguCd: "130" },
+          { title: "임진각식당", contenttypeid: "39", mapx: "126.7418", mapy: "37.8895", lDongRegnCd: "50", lDongSignguCd: "130" },
+          { title: "파주 임진각(평화누리공원)", contenttypeid: "12", mapx: "126.7434", mapy: "37.8908", lDongRegnCd: "41", lDongSignguCd: "480" },
+          { title: "먼 곳", contenttypeid: "12", mapx: "126.9425", mapy: "33.4581", lDongRegnCd: "50", lDongSignguCd: "130" },
+        ]);
+      }
+      if (url.pathname.endsWith("/locationBasedList2")) {
+        return tourEnvelope([
+          { title: "코드 없는 항목", mapx: "126.9426", mapy: "33.4582" },
+          { title: "성산 식당", mapx: "126.9500", mapy: "33.4600", lDongRegnCd: "50", lDongSignguCd: "130" },
+        ]);
+      }
+      throw new Error(`unexpected TourAPI request ${url.pathname}`);
+    },
+  });
+
+  assert.deepEqual(await client.resolveRegionByCoordinate(imjingak, { keyword: "임진각" }), paju);
+  assert.equal(requested.at(-1)?.searchParams.get("keyword"), "임진각");
+  // 지오코딩이 상호명을 엉뚱한 곳에 찍으면 2km 안의 검색 결과가 없어 실패합니다.
+  assert.equal(await client.resolveRegionByCoordinate({ lat: 37.5672, lng: 126.978 }, { keyword: "임진각" }), null);
+
+  assert.deepEqual(await client.resolveRegionByCoordinate(seongsan), {
+    regionCode: "50",
+    regionName: "제주특별자치도",
+    districtCode: "130",
+    districtName: "서귀포시",
+  });
+  const nearby = requested.find((url) => url.pathname.endsWith("/locationBasedList2"));
+  assert.equal(nearby?.searchParams.get("mapX"), "126.9425");
+  assert.equal(nearby?.searchParams.get("mapY"), "33.4581");
+  assert.equal(nearby?.searchParams.get("radius"), "20000");
+  assert.equal(nearby?.searchParams.get("arrange"), "E");
+
+  ldongStatus = 500;
+  assert.equal(await client.resolveRegionByCoordinate(seongsan), null);
+  ldongStatus = 200;
+  delayMs = 200;
+  assert.equal(await client.resolveRegionByCoordinate(seongsan, { signal: AbortSignal.timeout(20) }), null);
 }
 
 void main().catch((error: Error) => {

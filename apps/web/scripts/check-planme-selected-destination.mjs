@@ -13,7 +13,19 @@ const { resolveSelectedDomesticDestination } = await import("../lib/planme-selec
 // Actual Google and TourAPI calls, without request interception or provider doubles.
 async function main() {
   if (!process.argv.includes("--confirm-external-api")) throw new Error("실제 API 검증에는 --confirm-external-api가 필요합니다.");
-  for (const query of ["에버랜드", "경복궁", "서울역"]) {
+  // GUI-516: TourAPI에서 장소를 못 찾으면 Google 좌표가 있는 시·군으로 일정을 만듭니다.
+  // 경복궁·서울역은 예전에 null(필드 오류)이었고, 이제 시·군 일정으로 바뀌는 것이 의도된 변경입니다.
+  const regionFallbacks = {
+    경복궁: ["서울특별시 종로구"],
+    서울역: ["서울특별시 중구", "서울특별시 용산구"],
+    울릉도: ["경상북도 울릉군"],
+    성산일출봉: ["제주특별자치도 서귀포시"],
+    "고성 통일전망대": ["강원특별자치도 고성군"],
+    강화도: ["인천광역시 강화군"],
+    거제도: ["경상남도 거제시"],
+    세종호수공원: ["세종특별자치시"],
+  };
+  for (const query of ["에버랜드", ...Object.keys(regionFallbacks)]) {
     const token = randomUUID();
     const { suggestions } = await autocompletePlanmePlaces(query, token);
     assert.ok(suggestions.length);
@@ -27,9 +39,8 @@ async function main() {
       assert.equal(result.searchText, selected.name);
       console.log(JSON.stringify({ query, searchText: result.searchText, tourPlace: result.placeTitle, distanceMeters: result.distanceMeters }));
     } else {
-      // Current real resolver cannot return a unique POI for these inputs.
-      assert.equal(result, null, `${query}: 공급자 결과 변경 시 기대 재검토 필요`);
-      console.log(JSON.stringify({ query, result: "선택 필드 오류: 지역 여행으로 자동 변경하지 않음" }));
+      assert.ok(regionFallbacks[query].includes(result?.searchText), `${query}: 시·군 ${result?.searchText}`);
+      console.log(JSON.stringify({ query, selected: selected.name, searchText: result.searchText }));
     }
   }
 }
