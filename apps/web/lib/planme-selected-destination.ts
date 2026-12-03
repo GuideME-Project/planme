@@ -25,7 +25,8 @@ export async function resolveSelectedDomesticDestination(selected: NonNullable<A
     }
     // 장소를 찾지 못하면 Google 좌표가 있는 시·군으로 일정을 만듭니다(울릉도·성산 일출봉 등).
     const region = await client.resolveRegionByCoordinate(selected.coordinate, { signal });
-    return region ? { searchText: `${region.regionName} ${region.districtName}`, region } : null;
+    // 세종은 시·도와 시·군·구 이름이 같아 한 번만 씁니다.
+    return region ? { searchText: [...new Set([region.regionName, region.districtName])].join(" "), region } : null;
   } catch {
     return null;
   }

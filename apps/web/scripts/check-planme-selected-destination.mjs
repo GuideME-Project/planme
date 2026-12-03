@@ -23,6 +23,7 @@ async function main() {
     "고성 통일전망대": ["강원특별자치도 고성군"],
     강화도: ["인천광역시 강화군"],
     거제도: ["경상남도 거제시"],
+    세종호수공원: ["세종특별자치시"],
   };
   for (const query of ["에버랜드", ...Object.keys(regionFallbacks)]) {
     const token = randomUUID();

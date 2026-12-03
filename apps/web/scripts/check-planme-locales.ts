@@ -19,6 +19,32 @@ assert.equal(translate("en", "약 6시간 30분 → 5시간 20분"), "About 6 hr
 assert.equal(translate("en", "2일차"), "Day 2");
 assert.equal(translate("en", "서울역 출발"), "Depart from 서울역");
 assert.equal(translate("en", "경복궁"), "경복궁");
+// 영어 일정 제목의 국내 지역명. 사전에 없는 이름은 원문을 그대로 씁니다.
+for (const [destination, expected] of [
+  ["경상북도 울릉군", "Ulleung-gun, Gyeongsangbuk-do"],
+  ["강원특별자치도 고성군", "Goseong-gun, Gangwon-do"],
+  ["대한민국 경상남도 고성군", "Goseong-gun, Gyeongsangnam-do"],
+  ["전북특별자치도 전주시 완산구", "Wansan-gu, Jeonju-si, Jeonbuk-do"],
+  ["용인시 처인구", "Cheoin-gu, Yongin-si"],
+  ["대한민국 서울특별시", "Seoul"],
+  ["대한민국 광주광역시", "Gwangju"],
+  ["대한민국 경기도 광주시", "Gwangju-si, Gyeonggi-do"],
+  ["대한민국 광주광역시 동구", "Dong-gu, Gwangju"],
+  ["대한민국 전라남도 목포시", "Mokpo-si, Jeollanam-do"],
+  ["세종특별자치시", "Sejong-si"],
+  ["제주", "Jeju"],
+  ["제주도", "Jeju-do"],
+  ["경주", "Gyeongju"],
+  ["임진각", "임진각"],
+  ["경상북도 없는군", "경상북도 없는군"],
+  ["없는도 울릉군", "없는도 울릉군"],
+  ["대한민국 부산광역시 해운대구 구남로", "대한민국 부산광역시 해운대구 구남로"],
+  ["constructor", "constructor"],
+]) {
+  assert.equal(translate("en", `${destination} 여행 일정`), `Itinerary for ${expected}`);
+  assert.equal(translate("ko", `${destination} 여행 일정`), `${destination} 여행 일정`);
+}
+assert.equal(translate("en", "부산 출발"), "Depart from Busan");
 assert.equal(translateError("en", "새로운 제공자 오류"), "We couldn't complete this request. Please try again.");
 // orchestrator.ts safeFailureMessage 문구는 영어 화면에서 실패 이유를 그대로 보여 줍니다.
 for (const message of [
