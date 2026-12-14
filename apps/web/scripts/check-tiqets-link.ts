@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { tiqetsSearchLink } from "../components/home/home-content";
+import { picks, tiqetsSearchLink } from "../components/home/home-content";
 
 const link = new URL(tiqetsSearchLink(" 후에 ", "ko"));
 assert.equal(link.origin + link.pathname, "https://tp.media/r");
@@ -21,4 +21,13 @@ for (const name of ["경기도", "제주도", "도쿄도", "오사카시", "올�
   assert.equal(query(name), name, name);
 }
 assert.equal(query("Bratislava", "en"), "Bratislava");
+// 홈 서울 카드는 같은 Planme full link로 Tiqets 서울역 아렉스+N서울타워 상품을 엽니다(GUI-576).
+const seoul = picks.find((pick) => pick.id === "seoul")!;
+for (const [href, site] of [[seoul.href, "ko"], [seoul.hrefEn!, "en"]] as const) {
+  const seoulLink = new URL(href);
+  assert.equal(seoulLink.origin + seoulLink.pathname, "https://tp.media/r");
+  assert.equal(seoulLink.searchParams.get("campaign_id"), "89");
+  assert.equal(seoulLink.searchParams.get("p"), "2074");
+  assert.equal(seoulLink.searchParams.get("u"), `https://www.tiqets.com/${site}/seoul-station-arex-train-ticket-n-seoul-tower-entry-ticket-b284783/`);
+}
 console.log("Tiqets 목적지 제휴 링크 검사 통과");
