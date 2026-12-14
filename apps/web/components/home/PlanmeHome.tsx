@@ -462,7 +462,7 @@ function ContentExplorer({ articles, initial, magazine }: { articles: HomeArticl
             <a
               key={pick.id}
               className={`${styles.pickCard} ${pick.category === "flight" ? styles.flightCard : ""}`}
-              href={pick.href}
+              href={locale === "ko" ? pick.href : pick.hrefEn ?? pick.href}
               target={pick.href === partnerLinks.stay ? "_blank" : "_parent"}
               rel="noopener noreferrer sponsored"
             >

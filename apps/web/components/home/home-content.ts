@@ -25,6 +25,13 @@ export function tiqetsSearchLink(query: string, locale: Locale) {
   return link.toString();
 }
 
+// tiqetsSearchLink와 같은 Planme full link에서 u만 Tiqets 상품 페이지(한국어·영어 사이트)로 바꿉니다.
+function tiqetsProductLink(slug: string, locale: Locale) {
+  const link = new URL("https://tp.media/r?campaign_id=89&marker=766533&p=2074&trs=576970");
+  link.searchParams.set("u", `https://www.tiqets.com/${locale}/${slug}/`);
+  return link.toString();
+}
+
 // Travelpayouts 대시보드 Planme 프로젝트에서 만든 Yesim full link(partnerLinks.esim과 같은 campaign_id·p)에서 u만 도착 나라 페이지로 바꿉니다.
 // 도착 나라를 판정하지 못했거나(null) Yesim에 없는 나라면 지금 링크를 씁니다.
 export function yesimCountryLink(destinationCountryCode: string | null | undefined, locale: Locale) {
@@ -79,6 +86,7 @@ export const picks: {
   image: string;
   imageAlt: string;
   href: string;
+  hrefEn?: string;
   partner: string;
   keywords: string;
 }[] = [
@@ -89,8 +97,10 @@ export const picks: {
     description: "도시의 새로운 표정을 만나는 여행",
     image: homeMediaUrl("joinme-1.png"),
     imageAlt: "남산과 서울의 야경",
-    href: "https://kkday.tpx.lt/PRn71LCr",
-    partner: "KKday",
+    // 앱 홈 Top Picks 첫 카드와 같은 Tiqets 「서울역: 아렉스 열차 티켓 + N서울타워: 입장권」 상품(GUI-576).
+    href: tiqetsProductLink("seoul-station-arex-train-ticket-n-seoul-tower-entry-ticket-b284783", "ko"),
+    hrefEn: tiqetsProductLink("seoul-station-arex-train-ticket-n-seoul-tower-entry-ticket-b284783", "en"),
+    partner: "Tiqets",
     keywords: "서울 seoul 한국 korea 국내",
   },
   {
